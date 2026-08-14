@@ -3,10 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type Verdict = {
-  aesthetic: number;
-  tuff: number;
-  aesthetic_breakdown: { cohesion: number; composition: number; curation: number };
-  tuff_breakdown: { mood: number; edge: number; confidence: number };
+  aura: number;
+  breakdown: { cohesion: number; vibe: number; creativity: number };
   archetype: string;
   read: string;
   strengths: string;
@@ -14,7 +12,7 @@ type Verdict = {
   token: string | null;
 };
 
-type BoardEntry = { u: string; aesthetic: number; tuff: number; archetype: string; t: number };
+type BoardEntry = { u: string; aura: number; archetype: string; t: number };
 
 const USERNAME_RE = /^[a-z0-9._]{1,30}$/i;
 
@@ -98,8 +96,7 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           username: u,
-          aesthetic: v.aesthetic,
-          tuff: v.tuff,
+          aura: v.aura,
           archetype: v.archetype,
           token: v.token,
         }),
@@ -144,7 +141,7 @@ export default function Home() {
   }
 
   const shareText = verdict
-    ? `Auragram\nAesthetic ${verdict.aesthetic}  ${blocks(verdict.aesthetic)}\nTuff ${verdict.tuff}  ${blocks(verdict.tuff)}\n${verdict.archetype}: "${verdict.read}"`
+    ? `Auragram\nAura ${verdict.aura}/100  ${blocks(verdict.aura)}\n${verdict.archetype}: "${verdict.read}"`
     : "";
 
   function copyShare() {
@@ -253,42 +250,20 @@ export default function Home() {
         <section className="card" ref={resultRef} aria-live="polite">
           <div className="scores">
             <div className="score">
-              <div className="num">{verdict.aesthetic}</div>
-              <div className="lbl">Aesthetic</div>
-            </div>
-            <div className="score">
-              <div className="num">{verdict.tuff}</div>
-              <div className="lbl">Tuff</div>
+              <div className="num">{verdict.aura}</div>
+              <div className="lbl">Aura</div>
             </div>
           </div>
           <p className="archetype">{verdict.archetype}</p>
           <p className="readline">{verdict.read}</p>
 
-          <div className="bsplit">Aesthetic: cohesion 40, composition 30, curation 30</div>
+          <div className="bsplit">Vibe 40, Cohesion 35, Creativity 25</div>
           <div className="breakdown">
             {(
               [
-                ["Cohesion", verdict.aesthetic_breakdown.cohesion],
-                ["Composition", verdict.aesthetic_breakdown.composition],
-                ["Curation", verdict.aesthetic_breakdown.curation],
-              ] as const
-            ).map(([name, val]) => (
-              <div className="comp" key={name}>
-                <span className="name">{name}</span>
-                <span className="track">
-                  <span className="fill" style={{ width: `${val}%` }} />
-                </span>
-                <span className="val">{val}</span>
-              </div>
-            ))}
-          </div>
-          <div className="bsplit">Tuff: mood 40, edge 30, confidence 30</div>
-          <div className="breakdown">
-            {(
-              [
-                ["Mood", verdict.tuff_breakdown.mood],
-                ["Edge", verdict.tuff_breakdown.edge],
-                ["Confidence", verdict.tuff_breakdown.confidence],
+                ["Cohesion", verdict.breakdown.cohesion],
+                ["Vibe", verdict.breakdown.vibe],
+                ["Creativity", verdict.breakdown.creativity],
               ] as const
             ).map(([name, val]) => (
               <div className="comp" key={name}>
@@ -302,9 +277,9 @@ export default function Home() {
           </div>
 
           <div className="feedback">
-            <h3 className="good">What is working</h3>
+            <h3 className="good">Credit where due</h3>
             <p>{verdict.strengths}</p>
-            <h3>Room to improve</h3>
+            <h3>The intervention</h3>
             <p>{verdict.improvements}</p>
           </div>
 
@@ -323,7 +298,7 @@ export default function Home() {
 
       <section className="card">
         <h2>Leaderboard</h2>
-        <p className="sub">Ranked by combined score. Names link to the real profile.</p>
+        <p className="sub">Ranked by aura. Names link to the real profile.</p>
         {board.length === 0 ? (
           <div className="board-empty">No verdicts yet.</div>
         ) : (
@@ -340,7 +315,7 @@ export default function Home() {
                 </a>
                 <span className="arch">{e.archetype}</span>
                 <span className="sc">
-                  <strong>{e.aesthetic + e.tuff}</strong> ({e.aesthetic}/{e.tuff})
+                  <strong>{e.aura}</strong>
                 </span>
               </li>
             ))}

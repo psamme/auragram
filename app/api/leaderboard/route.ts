@@ -14,13 +14,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  let body: {
-    username?: string;
-    aesthetic?: number;
-    tuff?: number;
-    archetype?: string;
-    token?: string;
-  };
+  let body: { username?: string; aura?: number; archetype?: string; token?: string };
   try {
     body = await req.json();
   } catch {
@@ -28,19 +22,18 @@ export async function POST(req: NextRequest) {
   }
 
   const username = (body.username || "").trim().replace(/^@/, "");
-  const aesthetic = Math.round(Number(body.aesthetic));
-  const tuff = Math.round(Number(body.tuff));
+  const aura = Math.round(Number(body.aura));
   const archetype = String(body.archetype || "");
 
-  if (!USERNAME_RE.test(username) || !Number.isFinite(aesthetic) || !Number.isFinite(tuff)) {
+  if (!USERNAME_RE.test(username) || !Number.isFinite(aura)) {
     return NextResponse.json({ error: "Invalid entry." }, { status: 400 });
   }
   // Scores are only accepted with a server-issued signature from a real rating.
-  if (!verifyScore(username, aesthetic, tuff, archetype, body.token || "")) {
+  if (!verifyScore(username, aura, archetype, body.token || "")) {
     return NextResponse.json({ error: "Score signature invalid." }, { status: 403 });
   }
 
-  await submitEntry({ u: username, aesthetic, tuff, archetype, t: Date.now() });
+  await submitEntry({ u: username, aura, archetype, t: Date.now() });
   const board = await getBoard(25);
   return NextResponse.json({ board });
 }

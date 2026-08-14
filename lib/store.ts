@@ -3,16 +3,15 @@ import path from "path";
 
 export type Entry = {
   u: string;
-  aesthetic: number;
-  tuff: number;
+  aura: number;
   archetype: string;
   t: number;
 };
 
-const BOARD_KEY = "auragram:board";
+const BOARD_KEY = "auragram:board:v2";
 const SPEND_KEY = "auragram:spend";
 const DATA_DIR = path.join(process.cwd(), ".data");
-const BOARD_FILE = path.join(DATA_DIR, "leaderboard.json");
+const BOARD_FILE = path.join(DATA_DIR, "leaderboard-v2.json");
 const SPEND_FILE = path.join(DATA_DIR, "spend.json");
 
 const upstashUrl = process.env.UPSTASH_REDIS_REST_URL;
@@ -53,9 +52,7 @@ async function load(): Promise<Entry[]> {
 }
 
 async function save(entries: Entry[]): Promise<void> {
-  const trimmed = entries
-    .sort((a, b) => b.aesthetic + b.tuff - (a.aesthetic + a.tuff) || a.t - b.t)
-    .slice(0, 200);
+  const trimmed = entries.sort((a, b) => b.aura - a.aura || a.t - b.t).slice(0, 200);
   if (useRedis) {
     await redis(["SET", BOARD_KEY, JSON.stringify(trimmed)]);
     return;
@@ -65,17 +62,14 @@ async function save(entries: Entry[]): Promise<void> {
 
 export async function getBoard(limit = 25): Promise<Entry[]> {
   const entries = await load();
-  return entries
-    .sort((a, b) => b.aesthetic + b.tuff - (a.aesthetic + a.tuff) || a.t - b.t)
-    .slice(0, limit);
+  return entries.sort((a, b) => b.aura - a.aura || a.t - b.t).slice(0, limit);
 }
 
 export async function submitEntry(entry: Entry): Promise<void> {
   const entries = await load();
   const i = entries.findIndex((e) => e.u.toLowerCase() === entry.u.toLowerCase());
   if (i >= 0) {
-    const existing = entries[i];
-    if (entry.aesthetic + entry.tuff > existing.aesthetic + existing.tuff) entries[i] = entry;
+    if (entry.aura > entries[i].aura) entries[i] = entry;
   } else {
     entries.push(entry);
   }

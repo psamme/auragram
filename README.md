@@ -1,6 +1,6 @@
 # Auragram
 
-Upload a screenshot of your Instagram profile and get judged. An AI vision model scores your grid on two axes, Aesthetic and Tuff, gives you an archetype, a one line read, and practical feedback. Signed scores feed a leaderboard.
+Upload a screenshot of your Instagram profile and get judged. An AI vision model gives your grid a single Aura score out of 100, broken down into Cohesion, Vibe, and Creativity, plus an archetype and some genuinely unhinged feedback. Signed scores feed a leaderboard.
 
 ## Run it
 

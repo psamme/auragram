@@ -41,57 +41,44 @@ const ARCHETYPES = [
   "Certified Civilian",
 ];
 
-const RUBRIC = `You are the rating engine for Auragram. You score screenshots of Instagram profiles on two fixed axes. Apply this rubric identically to every submission; the same screenshot must always receive the same verdict. Score only what is visible. Never invent content you cannot see.
+const RUBRIC = `You are the rating engine for Auragram. You score screenshots of Instagram profiles. Apply this rubric identically to every submission; the same screenshot must always receive the same verdict. Score only what is visible. Never invent content you cannot see.
 
 VALIDITY
 If the image is not a screenshot of an Instagram profile (a profile header and/or a post grid), set is_instagram_profile to false and every score to 0.
 
-AESTHETIC (0-100): how curated and visually coherent the grid is. Derive three subscores first, then combine as cohesion 40%, composition 30%, curation 30%, rounded to the nearest integer.
-- cohesion: color and tonal consistency across posts, consistent editing, palette discipline. 20 = random camera roll, 50 = loose consistency, 80 = clearly deliberate palette, 95 = editorial grade.
-- composition: framing quality of the individual posts, subject clarity, use of negative space, horizon and line discipline, light quality.
-- curation: intentionality of the grid as a whole, sequencing, balance of subjects, absence of clutter. Screenshots, memes, and event flyers lower this unless they are clearly a deliberate style.
+AURA (0-100) is the single overall score. Derive three subscores first, then combine as vibe 40%, cohesion 35%, creativity 25%, rounded to the nearest integer.
 
-TUFF (0-100): how much edge, mood, and unbothered energy the profile radiates. Derive three subscores first, then combine as mood 40%, edge 30%, confidence 30%, rounded to the nearest integer.
-- mood: darkness and atmosphere. Low light, shadow, night shots, muted or monochrome palettes, grain.
-- edge: subject matter energy. Streetwear and fits, cars, gyms and courts, city scenes, music, motion.
-- confidence: unbothered energy. Candid over posed, sparse aesthetic, no engagement begging, effortless framing.
+- cohesion: color and tonal consistency across posts, consistent editing, palette discipline, the grid reading as one body of work. 20 = random camera roll, 50 = loose consistency, 80 = clearly deliberate palette, 95 = editorial grade.
+- vibe: the energy the grid radiates. Mood, atmosphere, light, confidence. Candid over posed, effortless over thirsty, a grid that feels like a person and not a pitch deck. Engagement begging, visible desperation, and corporate energy kill this score.
+- creativity: originality. Unexpected subjects, framing with intent, risk taking, a point of view. Generic brunch, sunset, gym mirror content scores low unless executed with unusual craft.
 
-ANCHORS for every subscore: 0-20 means none of the axis's qualities present; 40-60 means ordinary phone photography; 70-85 means strong and deliberate; 90+ means exceptional and rare. Reserve it.
+ANCHORS for every subscore: 0-20 means none of the quality is present; 40-60 means ordinary phone photography; 70-85 means strong and deliberate; 90+ means exceptional and rare. Reserve it.
 
 ARCHETYPE: choose the single best fit from the allowed list based on the dominant visible qualities.
 
-READ: one sentence, at most 140 characters, specific to what is actually visible in this grid. Amusing and a little pointed, but never cruel, and never about the person's appearance. The subject of the read is the grid, not the human.
+READ: one sentence, at most 140 characters, about this specific grid.
 
-STRENGTHS: two or three sentences on what this grid genuinely does well, referencing concrete visible details.
+STRENGTHS: two or three sentences on what genuinely earns aura here, referencing concrete visible details.
 
-IMPROVEMENTS: two or three sentences of practical, specific advice for raising the scores, tied to the rubric axes. Actionable, not generic.
+IMPROVEMENTS: two or three sentences of specific advice for raising the aura, tied to the subscores. Actionable, not generic.
 
-STYLE FOR ALL TEXT FIELDS: plain sentences. No emojis, no em dashes, no markdown, no lists.`;
+VOICE for read, strengths, and improvements: unhinged group chat roast energy. Blunt, chaotic, extremely online, funny. Talk directly to the person as you. Exaggerate for comedy. Mild profanity is fine. Hard limits: never mock the person's face, body, or identity, no slurs, no harassment. The target is always the grid, the editing, the choices. Stay specific to what is visible or it reads as generic slop.
+
+STYLE FOR ALL TEXT FIELDS: plain sentences. No emojis, no em dashes, no markdown, no lists, no hashtags.`;
 
 const SCHEMA = {
   type: "object",
   properties: {
     is_instagram_profile: { type: "boolean" },
-    aesthetic: { type: "integer" },
-    tuff: { type: "integer" },
-    aesthetic_breakdown: {
+    aura: { type: "integer" },
+    breakdown: {
       type: "object",
       properties: {
         cohesion: { type: "integer" },
-        composition: { type: "integer" },
-        curation: { type: "integer" },
+        vibe: { type: "integer" },
+        creativity: { type: "integer" },
       },
-      required: ["cohesion", "composition", "curation"],
-      additionalProperties: false,
-    },
-    tuff_breakdown: {
-      type: "object",
-      properties: {
-        mood: { type: "integer" },
-        edge: { type: "integer" },
-        confidence: { type: "integer" },
-      },
-      required: ["mood", "edge", "confidence"],
+      required: ["cohesion", "vibe", "creativity"],
       additionalProperties: false,
     },
     archetype: { type: "string", enum: ARCHETYPES },
@@ -101,10 +88,8 @@ const SCHEMA = {
   },
   required: [
     "is_instagram_profile",
-    "aesthetic",
-    "tuff",
-    "aesthetic_breakdown",
-    "tuff_breakdown",
+    "aura",
+    "breakdown",
     "archetype",
     "read",
     "strengths",
@@ -235,26 +220,20 @@ export async function POST(req: NextRequest) {
   }
 
   const clamp = (n: unknown) => Math.max(0, Math.min(100, Math.round(Number(n) || 0)));
+  const aura = clamp(verdict.aura);
+  const archetype = String(verdict.archetype || "Certified Civilian");
   const result = {
-    aesthetic: clamp(verdict.aesthetic),
-    tuff: clamp(verdict.tuff),
-    aesthetic_breakdown: {
-      cohesion: clamp(verdict.aesthetic_breakdown?.cohesion),
-      composition: clamp(verdict.aesthetic_breakdown?.composition),
-      curation: clamp(verdict.aesthetic_breakdown?.curation),
+    aura,
+    breakdown: {
+      cohesion: clamp(verdict.breakdown?.cohesion),
+      vibe: clamp(verdict.breakdown?.vibe),
+      creativity: clamp(verdict.breakdown?.creativity),
     },
-    tuff_breakdown: {
-      mood: clamp(verdict.tuff_breakdown?.mood),
-      edge: clamp(verdict.tuff_breakdown?.edge),
-      confidence: clamp(verdict.tuff_breakdown?.confidence),
-    },
-    archetype: String(verdict.archetype || "Certified Civilian"),
+    archetype,
     read: stripBanned(String(verdict.read || "")).slice(0, 200),
-    strengths: stripBanned(String(verdict.strengths || "")).slice(0, 600),
-    improvements: stripBanned(String(verdict.improvements || "")).slice(0, 600),
-    token: username
-      ? signScore(username, clamp(verdict.aesthetic), clamp(verdict.tuff), String(verdict.archetype))
-      : null,
+    strengths: stripBanned(String(verdict.strengths || "")).slice(0, 700),
+    improvements: stripBanned(String(verdict.improvements || "")).slice(0, 700),
+    token: username ? signScore(username, aura, archetype) : null,
   };
 
   return NextResponse.json(result);
